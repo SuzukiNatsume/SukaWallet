@@ -78,11 +78,9 @@ public final class SettingsActivity extends SecureActivity {
 
     private void renderSystemSettings(){
         SettingsLook look=new SettingsLook(this);
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(ui.dark?0xFF000000:0xFFF7F7F7);
-        root.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;});
-        root.addView(Navigation.back(this,()->finish(),0));
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
-        LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(look.px(12),0,look.px(12),look.px(24));scroll.addView(body);
+        SoftGlass.BackdropHost root=new SoftGlass.BackdropHost(this,ui);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);scroll.setBackgroundColor(Color.TRANSPARENT);
+        LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(look.px(12),look.px(56),look.px(12),look.px(24));scroll.addView(body);
         TextView title=new TextView(this);title.setText(R.string.account_settings);look.title(title);title.setPadding(0,look.px(4),0,look.px(10));
         LinearLayout.LayoutParams titleParams=new LinearLayout.LayoutParams(-1,-2);titleParams.setMarginStart(look.px(14));titleParams.setMarginEnd(look.px(14));titleParams.bottomMargin=look.px(12);body.addView(title,titleParams);
         inlineGroup(body,look,false,true);
@@ -90,14 +88,30 @@ public final class SettingsActivity extends SecureActivity {
         inlineGroup(body,look,false,false);
         systemGroup(body,look,new int[]{R.string.deduction,R.string.smart_settings},new Runnable[]{()->openWeb(DEDUCTION_URL),()->launch(new Intent(Intent.ACTION_VIEW,Uri.parse("tsmclient://card?type=0&action=uni_settings")).setComponent(new ComponentName(Routes.PACKAGE,Routes.PACKAGE+".ui.MainActivity")))});
         systemGroup(body,look,new int[]{R.string.about},new Runnable[]{()->startActivity(new Intent(this,AboutActivity.class))});
-        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
+        root.addView(scroll,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        View back=Navigation.back(this,()->finish(),0);
+        android.widget.FrameLayout.LayoutParams backParams=new android.widget.FrameLayout.LayoutParams((int)(48*look.unit),look.px(40),Gravity.TOP|Gravity.START);
+        backParams.topMargin=look.px(8);backParams.setMarginStart(look.px(20));
+        root.addView(back,backParams);
+        root.bindScroll(scroll);
+        root.registerGlassOverlay(back,look.px(20),SoftGlass.KIND_NAV_PILL,16f,true);
+        root.setOnApplyWindowInsetsListener((v,insets)->{
+            android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+            backParams.topMargin=bars.top+look.px(8);backParams.setMarginStart(bars.left+look.px(20));back.setLayoutParams(backParams);
+            scroll.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;
+        });
+        getWindow().setDecorFitsSystemWindows(false);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        setContentView(root);
     }
     private void systemGroup(LinearLayout body,SettingsLook look,int[] labels,Runnable[] actions){
         LinearLayout group=new LinearLayout(this);group.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable background=new GradientDrawable();background.setColor(ui.dark?0xFF242424:0xFFFFFFFF);background.setCornerRadius(look.px(16));group.setBackground(background);group.setClipToOutline(true);
+        SoftGlass.attachGroupSurface(group,ui,look.px(20));
         for(int i=0;i<labels.length;i++){
+            if(i>0)addGlassDivider(group,look.px(16));
             LinearLayout item=new LinearLayout(this);item.setGravity(Gravity.CENTER_VERTICAL);item.setMinimumHeight(look.px(56));item.setPadding(look.px(16),look.px(14),look.px(16),look.px(14));
-            item.setBackground(new RippleDrawable(ColorStateList.valueOf(ui.dark?0x14FFFFFF:0x10000000),null,null));item.setFocusable(true);item.setContentDescription(getString(labels[i]));final Runnable action=actions[i];item.setOnClickListener(v->action.run());
+            SoftGlass.attachRowGlow(item,ui);item.setFocusable(true);item.setContentDescription(getString(labels[i]));final Runnable action=actions[i];item.setOnClickListener(v->action.run());
             TextView label=new TextView(this);label.setText(labels[i]);look.row(label);item.addView(label,new LinearLayout.LayoutParams(0,-2,1));
             android.widget.ImageView arrow=new android.widget.ImageView(this);android.graphics.drawable.Drawable glyph=look.arrow();
             if(glyph!=null)arrow.setImageDrawable(glyph);else{arrow.setImageResource(R.drawable.ic_back);arrow.setRotation(180);}
@@ -106,15 +120,28 @@ public final class SettingsActivity extends SecureActivity {
         }
         LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=look.px(12);body.addView(group,params);
     }
+    private void addGlassDivider(LinearLayout group,int insetPx){
+        View divider=new View(this);
+        divider.setBackgroundColor(ui.dark?0x1AFFFFFF:0x14202738);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,Math.max(1,(int)(.75f*getResources().getDisplayMetrics().density+.5f)));
+        lp.setMarginStart(insetPx);lp.setMarginEnd(insetPx);
+        group.addView(divider,lp);
+    }
 
     @Override protected void onResume(){
         super.onResume();if(renderedProtection!=null && !renderedProtection.equals(Auth.mode(this)) && !isFinishing())recreate();
     }
     private void inlineGroup(LinearLayout body,SettingsLook look,boolean pixel,boolean appearance){
         LinearLayout group=new LinearLayout(this);group.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg=new GradientDrawable();bg.setColor(pixel?ui.surface:ui.dark?0xFF242424:0xFFFFFFFF);bg.setCornerRadius(pixel?dp(24):look.px(16));group.setBackground(bg);group.setClipToOutline(true);
+        if(pixel){
+            GradientDrawable bg=new GradientDrawable();bg.setColor(ui.surface);bg.setCornerRadius(dp(24));group.setBackground(bg);group.setClipToOutline(true);
+        }else{
+            SoftGlass.attachGroupSurface(group,ui,look.px(20));
+        }
         LinearLayout row=new LinearLayout(this);row.setTag(appearance?"appearanceChoice":"protectionChoice");row.setGravity(Gravity.CENTER_VERTICAL);row.setMinimumHeight(pixel?dp(76):look.px(56));
-        int horizontal=pixel?dp(16):look.px(16),vertical=pixel?dp(18):look.px(14);row.setPadding(horizontal,vertical,horizontal,vertical);row.setBackground(new RippleDrawable(ColorStateList.valueOf(ui.dark?0x24FFFFFF:0x14000000),null,null));
+        int horizontal=pixel?dp(16):look.px(16),vertical=pixel?dp(18):look.px(14);row.setPadding(horizontal,vertical,horizontal,vertical);
+        if(pixel)row.setBackground(new RippleDrawable(ColorStateList.valueOf(ui.dark?0x24FFFFFF:0x14000000),null,null));
+        else SoftGlass.attachRowGlow(row,ui);
         if(pixel)row.addView(new PreferenceIcon(appearance?0:3),new LinearLayout.LayoutParams(dp(40),dp(40)));
         TextView name=new TextView(this);name.setText(appearance?R.string.appearance:R.string.protection);if(pixel){name.setTextSize(20);name.setTextColor(ui.ink);name.setPadding(dp(16),0,0,0);}else look.row(name);
         row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
@@ -131,7 +158,11 @@ public final class SettingsActivity extends SecureActivity {
         });
         group.addView(row,new LinearLayout.LayoutParams(-1,-2));
         if(!appearance && mode.equals("pattern")){
-            TextView change=new TextView(this);change.setText(R.string.change_pattern);if(pixel){change.setTextSize(20);change.setTextColor(ui.ink);}else look.row(change);change.setGravity(Gravity.CENTER_VERTICAL);change.setPadding(horizontal,vertical,horizontal,vertical);change.setMinHeight(pixel?dp(64):look.px(56));change.setFocusable(true);change.setBackground(new RippleDrawable(ColorStateList.valueOf(ui.dark?0x24FFFFFF:0x14000000),null,null));change.setOnClickListener(v->setupPattern());group.addView(change,new LinearLayout.LayoutParams(-1,-2));
+            if(!pixel)addGlassDivider(group,look.px(16));
+            TextView change=new TextView(this);change.setText(R.string.change_pattern);if(pixel){change.setTextSize(20);change.setTextColor(ui.ink);}else look.row(change);change.setGravity(Gravity.CENTER_VERTICAL);change.setPadding(horizontal,vertical,horizontal,vertical);change.setMinHeight(pixel?dp(64):look.px(56));change.setFocusable(true);
+            if(pixel)change.setBackground(new RippleDrawable(ColorStateList.valueOf(ui.dark?0x24FFFFFF:0x14000000),null,null));
+            else SoftGlass.attachRowGlow(change,ui);
+            change.setOnClickListener(v->setupPattern());group.addView(change,new LinearLayout.LayoutParams(-1,-2));
         }
         LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=pixel?dp(16):look.px(12);body.addView(group,params);
     }

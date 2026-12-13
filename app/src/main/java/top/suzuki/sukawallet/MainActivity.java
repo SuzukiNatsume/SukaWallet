@@ -43,7 +43,7 @@ public final class MainActivity extends SecureActivity {
         surface=ui.surface;
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
-        scroll.setBackgroundColor(background);
+        scroll.setBackgroundColor(ui.glass ? Color.TRANSPARENT : background);
         scroll.setClipToPadding(false);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -63,7 +63,11 @@ public final class MainActivity extends SecureActivity {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(18), dp(18), dp(18), dp(18));
             row.setMinimumHeight(dp(ui.material?88:99));
-            row.setBackground(ripple(surface, ui.material?28:22));
+            if (ui.glass) {
+                SoftGlass.attachSurface(row, ui, dp(24), SoftGlass.KIND_CARD, true);
+            } else {
+                row.setBackground(ripple(surface, 28));
+            }
             row.setClickable(true);
             row.setFocusable(true);
             row.setContentDescription(getString(TITLES[i]));
@@ -89,10 +93,15 @@ public final class MainActivity extends SecureActivity {
         swipe.setTextSize(16);
         swipe.setAllCaps(false);
         swipe.setTextColor(ui.onAccent);
-        swipe.setBackground(ripple(ui.accent, ui.material?29:18));
+        if (ui.glass) {
+            swipe.setTypeface(null, Typeface.BOLD);
+            swipe.setStateListAnimator(null);
+        } else {
+            swipe.setBackground(ripple(ui.accent, 29));
+        }
         swipe.setOnClickListener(v -> launch(4));
         swipe.setMinHeight(dp(58));
-        android.widget.FrameLayout root=new android.widget.FrameLayout(this);
+        android.widget.FrameLayout root = ui.glass ? new SoftGlass.BackdropHost(this, ui) : new android.widget.FrameLayout(this);
         root.addView(scroll,new android.widget.FrameLayout.LayoutParams(-1,-1));
         android.widget.FrameLayout.LayoutParams swipeParams=new android.widget.FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);swipeParams.setMarginStart(dp(26));swipeParams.setMarginEnd(dp(26));swipeParams.bottomMargin=dp(20);root.addView(swipe,swipeParams);
         SettingsLook navigationLook=new SettingsLook(this);
@@ -100,6 +109,15 @@ public final class MainActivity extends SecureActivity {
         android.widget.FrameLayout.LayoutParams menuParams=new android.widget.FrameLayout.LayoutParams((int)(48*navigationLook.unit),navigationLook.px(40),Gravity.TOP|Gravity.END);menuParams.topMargin=navigationLook.px(8);menuParams.setMarginEnd(navigationLook.px(20));root.addView(menu,menuParams);
         menu.setContentDescription(getString(R.string.settings));
         menu.setOnClickListener(v->startActivity(new Intent(this,SettingsActivity.class)));
+        if (ui.glass) {
+            SoftGlass.BackdropHost host = (SoftGlass.BackdropHost) root;
+            host.bindScroll(scroll);
+            host.registerGlassOverlay(swipe, dp(29), SoftGlass.KIND_ACCENT_PILL, 18f, true);
+            host.registerGlassOverlay(menu, navigationLook.px(20), SoftGlass.KIND_NAV_PILL, 16f, true);
+            getWindow().setDecorFitsSystemWindows(false);
+            getWindow().setStatusBarColor(Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        }
         final int[] bottomInset={0};
         root.setOnApplyWindowInsetsListener((v,insets)->{
             android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());bottomInset[0]=bars.bottom;menuParams.topMargin=bars.top+navigationLook.px(8);menuParams.setMarginEnd(bars.right+navigationLook.px(20));menu.setLayoutParams(menuParams);
@@ -152,8 +170,13 @@ public final class MainActivity extends SecureActivity {
         @Override protected void onDraw(Canvas c) {
             super.onDraw(c);
             c.save(); c.scale(getWidth()/50f, getHeight()/50f);
-            paint.setStyle(Paint.Style.FILL); paint.setColor(color); paint.setAlpha(dark ? 50 : 22);
-            c.drawRoundRect(new RectF(0, 0, 50, 50), ui.material?25:15, ui.material?25:15, paint);
+            if (ui.glass) {
+                SoftGlass.drawGlassIconBadge(c, paint, color, dark);
+                paint.setColor(color);
+            } else {
+                paint.setStyle(Paint.Style.FILL); paint.setColor(color); paint.setAlpha(dark ? 50 : 22);
+                c.drawRoundRect(new RectF(0, 0, 50, 50), 25, 25, paint);
+            }
             paint.setAlpha(255); paint.setStrokeWidth(2); paint.setStrokeCap(Paint.Cap.ROUND); paint.setStrokeJoin(Paint.Join.ROUND); paint.setStyle(Paint.Style.STROKE);
             if (kind == 0) {
                 c.drawRoundRect(new RectF(15, 11, 35, 36), 5, 5, paint);

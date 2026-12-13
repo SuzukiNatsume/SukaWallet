@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -12,6 +13,7 @@ import android.util.Base64;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -35,13 +37,24 @@ public final class PatternActivity extends Activity {
         if(setup && !Auth.mode(this).equals("off") && !WalletApp.unlocked){finish();return;}
         if(!setup && !Auth.mode(this).equals("pattern")){finish();return;}
         int ink=ui.ink,muted=ui.muted;
-        LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setBackgroundColor(ui.background);
+        LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
+        if(ui.glass){
+            body.setBackground(SoftGlass.ambientBackground(ui));
+            getWindow().setDecorFitsSystemWindows(false);
+            getWindow().setStatusBarColor(Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        }else{
+            body.setBackgroundColor(ui.background);
+        }
         body.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout());v.setPadding(dp(26)+bars.left,bars.top,dp(26)+bars.right,bars.bottom);return insets;});
         body.addView(Navigation.back(this, () -> finish()));
         TextView title=new TextView(this);title.setText(setup?getString(R.string.setup_pattern):getString(R.string.unlock));title.setTextSize(ui.material?28:30);title.setTextColor(ink);title.setTypeface(null,ui.material?Typeface.NORMAL:Typeface.BOLD);body.addView(title);
         hint=new TextView(this);hint.setText(setup?getString(R.string.pattern_start):getString(R.string.pattern_draw));hint.setTextSize(18);hint.setTextColor(muted);hint.setMinHeight(dp(85));hint.setPadding(0,dp(20),0,0);body.addView(hint);
-        draw=new PatternView(this);draw.listener=value->submit(value);body.addView(draw,new LinearLayout.LayoutParams(-1,dp(320)));
+        draw=new PatternView(this);draw.listener=value->submit(value);
+        if(ui.glass)SoftGlass.attachGroupSurface(draw,ui,dp(24));
+        body.addView(draw,new LinearLayout.LayoutParams(-1,dp(320)));
         setContentView(body);
+        if(getWindow().getInsetsController()!=null){int flags=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;getWindow().getInsetsController().setSystemBarsAppearance(dark?0:flags,flags);}
     }
     private static byte[] hash(String pattern,byte[] salt)throws Exception{
         PBEKeySpec spec=new PBEKeySpec(pattern.toCharArray(),salt,120000,256);
@@ -83,9 +96,10 @@ public final class PatternActivity extends Activity {
         private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         private final StringBuilder points=new StringBuilder();
         private final int accent;
+        private final boolean glass, dark;
         private final float density;
         PatternListener listener;
-        PatternView(Context c){super(c);density=c.getResources().getDisplayMetrics().density;accent=UiStyle.of(c).accent;setContentDescription(c.getString(R.string.pattern_area));}
+        PatternView(Context c){super(c);density=c.getResources().getDisplayMetrics().density;UiStyle u=UiStyle.of(c);accent=u.accent;glass=u.glass;dark=u.dark;setContentDescription(c.getString(R.string.pattern_area));}
         private float side(){return Math.min(getWidth(),getHeight());}
         private float x(int p){float size=side();return (getWidth()-size)/2f+size*(.2f+(p%3)*.3f);}
         private float y(int p){float size=side();return (getHeight()-size)/2f+size*(.2f+(p/3)*.3f);}
@@ -107,9 +121,20 @@ public final class PatternActivity extends Activity {
             if(action==MotionEvent.ACTION_CANCEL){points.setLength(0);invalidate();return true;}return true;
         }
         @Override public boolean performClick(){super.performClick();return true;}
-        @Override protected void onDraw(Canvas c){super.onDraw(c);paint.setStrokeWidth(3*density);paint.setColor(accent);
+        @Override protected void onDraw(Canvas c){super.onDraw(c);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            if(glass && points.length()>1){
+                paint.setStrokeWidth(8*density);paint.setColor(SoftGlass.withAlpha(accent,dark?76:52));
+                for(int i=1;i<points.length();i++){int a=points.charAt(i-1)-'0',b=points.charAt(i)-'0';c.drawLine(x(a),y(a),x(b),y(b),paint);}
+            }
+            paint.setStrokeWidth(3*density);paint.setColor(accent);
             for(int i=1;i<points.length();i++){int a=points.charAt(i-1)-'0',b=points.charAt(i)-'0';c.drawLine(x(a),y(a),x(b),y(b),paint);}
-            for(int i=0;i<9;i++){paint.setColor(points.indexOf(""+(char)('0'+i))>=0?accent:0xFF9199AC);c.drawCircle(x(i),y(i),5*density,paint);}
+            for(int i=0;i<9;i++){
+                boolean active=points.indexOf(""+(char)('0'+i))>=0;
+                if(glass && active){paint.setColor(SoftGlass.withAlpha(accent,dark?90:58));c.drawCircle(x(i),y(i),13*density,paint);}
+                paint.setColor(active?accent:(glass&&dark?0x66FFFFFF:0xFF9199AC));
+                c.drawCircle(x(i),y(i),5*density,paint);
+            }
         }
     }
 }
