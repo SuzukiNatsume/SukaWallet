@@ -10,7 +10,7 @@ if [[ -n "${JAVA_HOME:-}" ]]; then export PATH="$JAVA_HOME/bin:$PATH"; fi
 rm -rf build/classes build/dex build/generated
 mkdir -p build/classes build/dex build/generated dist .local
 "$TOOLS/aapt2" compile --dir app/src/main/res -o build/resources.zip
-"$TOOLS/aapt2" link -o build/unsigned.apk --manifest app/src/main/AndroidManifest.xml -I "$PLATFORM" --min-sdk-version 30 --target-sdk-version 36 --version-code 16 --version-name 0.8.2 --java build/generated build/resources.zip
+"$TOOLS/aapt2" link -o build/unsigned.apk --manifest app/src/main/AndroidManifest.xml -I "$PLATFORM" --min-sdk-version 30 --target-sdk-version 36 --version-code 17 --version-name 0.9.0 --java build/generated build/resources.zip
 javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$PLATFORM:$TOOLS/core-lambda-stubs.jar" -d build/classes app/src/main/java/top/suzuki/sukawallet/*.java build/generated/top/suzuki/sukawallet/R.java
 jar cf build/classes.jar -C build/classes .
 "$TOOLS/d8" --lib "$PLATFORM" --min-api 30 --output build/dex build/classes.jar
@@ -24,6 +24,6 @@ if [[ ! -f "$KEYSTORE" ]]; then
     if [[ "$KEYSTORE" != .local/development.p12 ]]; then echo 'Specified signing key is missing.' >&2; exit 1; fi
     keytool -genkeypair -keystore "$KEYSTORE" -storepass:env MINICARD_STORE_PASSWORD -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=MiniCard Local Development' >/dev/null 2>&1
 fi
-"$TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" --ks-pass env:MINICARD_STORE_PASSWORD --out dist/SukaWallet-0.8.2.apk build/aligned.apk
-"$TOOLS/apksigner" verify dist/SukaWallet-0.8.2.apk
-printf 'Built: %s/dist/SukaWallet-0.8.2.apk\n' "$PWD"
+"$TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" --ks-pass env:MINICARD_STORE_PASSWORD --out dist/SukaWallet-0.9.0.apk build/aligned.apk
+"$TOOLS/apksigner" verify dist/SukaWallet-0.9.0.apk
+printf 'Built: %s/dist/SukaWallet-0.9.0.apk\n' "$PWD"
