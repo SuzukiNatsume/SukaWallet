@@ -301,65 +301,20 @@ final class SoftGlass {
         }
     }
 
-    /** Ambient color-perceiving canvas behind all SoftGlass surfaces. */
+    /** Pure black (dark) / pure white (light) backdrop canvas behind all SoftGlass surfaces. */
     static final class AmbientDrawable extends Drawable {
         private final UiStyle ui;
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
-        private int lastW, lastH;
-        private Shader topOrb, bottomOrb, topVeil;
+        private final Paint paint = new Paint();
 
         AmbientDrawable(UiStyle ui) {
             this.ui = ui;
         }
 
-        private void ensureShaders(int w, int h) {
-            if (w <= 0 || h <= 0 || (w == lastW && h == lastH)) return;
-            lastW = w;
-            lastH = h;
-            float r1 = Math.max(w, h) * 0.68f;
-            float r2 = Math.max(w, h) * 0.62f;
-            int pColor = ui.ambientPrimary;
-            int sColor = ui.ambientSecondary;
-            topOrb = new RadialGradient(w * 0.14f, h * 0.08f, r1,
-                    new int[]{
-                            withAlpha(pColor, ui.dark ? 44 : 42),
-                            withAlpha(pColor, ui.dark ? 18 : 16),
-                            withAlpha(pColor, 0)
-                    },
-                    new float[]{0f, 0.52f, 1f},
-                    Shader.TileMode.CLAMP);
-            bottomOrb = new RadialGradient(w * 0.88f, h * 0.88f, r2,
-                    new int[]{
-                            withAlpha(sColor, ui.dark ? 34 : 34),
-                            withAlpha(sColor, ui.dark ? 12 : 12),
-                            withAlpha(sColor, 0)
-                    },
-                    new float[]{0f, 0.55f, 1f},
-                    Shader.TileMode.CLAMP);
-            topVeil = new LinearGradient(0f, 0f, 0f, h,
-                    ui.dark ? 0x14FFFFFF : 0x66FFFFFF,
-                    ui.dark ? 0x00000000 : 0x00FFFFFF,
-                    Shader.TileMode.CLAMP);
-        }
-
         @Override public void draw(Canvas canvas) {
             Rect b = getBounds();
-            int w = b.width(), h = b.height();
-            if (w <= 0 || h <= 0) return;
-            ensureShaders(w, h);
-            canvas.save();
-            canvas.translate(b.left, b.top);
-            paint.setShader(null);
+            if (b.width() <= 0 || b.height() <= 0) return;
             paint.setColor(ui.background);
-            canvas.drawRect(0, 0, w, h, paint);
-            paint.setShader(topOrb);
-            canvas.drawRect(0, 0, w, h, paint);
-            paint.setShader(bottomOrb);
-            canvas.drawRect(0, 0, w, h, paint);
-            paint.setShader(topVeil);
-            canvas.drawRect(0, 0, w, h, paint);
-            paint.setShader(null);
-            canvas.restore();
+            canvas.drawRect(b, paint);
         }
 
         @Override public void setAlpha(int alpha) {}

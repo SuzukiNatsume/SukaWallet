@@ -27,7 +27,7 @@ final class UiStyle {
             ambientPrimary=accent;
             ambientSecondary=c.getColor(dark?android.R.color.system_accent3_200:android.R.color.system_accent2_200);
         } else {
-            background=dark?(material?0xFF11141C:0xFF06080E):0xFFEEF1F7;
+            background=material?(dark?0xFF11141C:0xFFF6F7FB):(dark?0xFF000000:0xFFFFFFFF);
             surface=dark?(material?0xFF1D2230:0xB31E222D):0xD6FFFFFF;
             ink=dark?(material?0xFFF0F2FA:0xF5FFFFFF):0xFF1A2030;
             muted=dark?(material?0xFFA7B0C3:0xFF9EA6B8):0xFF6B7489;
