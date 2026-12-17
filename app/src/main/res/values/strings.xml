@@ -53,4 +53,8 @@
   <string name="more_options">More options</string>
   <string name="biometric_short">Fingerprint</string>
   <string name="author">Author</string>
+  <string name="xposed_description">Integrate SukaWallet into HyperOS System Settings below Xiaomi HyperAI</string>
+  <string name="settings_integration">Integrate into System Settings</string>
+  <string name="hide_launcher_icon">Hide launcher icon</string>
+  <string name="integration_hint">Takes effect when returning to System Settings</string>
 </resources>

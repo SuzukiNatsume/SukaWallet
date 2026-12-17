@@ -25,7 +25,7 @@ public class SecureActivity extends Activity {
         content.setVisibility(View.INVISIBLE);
         if(checking)return;
         checking=true;
-        if(Auth.mode(this).equals("pattern"))startActivityForResult(new Intent(this,PatternActivity.class),UNLOCK_PATTERN);
+        if(Auth.mode(this).equals("pattern"))startActivityForResult(new Intent(this,PatternActivity.class).putExtra("embedded",this instanceof EmbeddedSettingsActivity),UNLOCK_PATTERN);
         else Auth.biometric(this,()->{checking=false;WalletApp.unlocked=true;showUnlockedContent();},()->{checking=false;finishAffinity();});
     }
     @Override protected void onActivityResult(int request,int result,Intent data){

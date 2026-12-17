@@ -36,25 +36,31 @@ public final class PatternActivity extends Activity {
         setup=getIntent().getBooleanExtra("setup",false);
         if(setup && !Auth.mode(this).equals("off") && !WalletApp.unlocked){finish();return;}
         if(!setup && !Auth.mode(this).equals("pattern")){finish();return;}
-        int ink=ui.ink,muted=ui.muted;
+        boolean embedded=getIntent().getBooleanExtra("embedded",false);
+        boolean useGlass=ui.glass && !embedded;
+        Miuix.Colors mc=embedded?Miuix.colors(this):null;
+        int ink=mc!=null?mc.onSurface:ui.ink,muted=mc!=null?mc.onSurfaceVariantSummary:ui.muted;
         LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
-        if(ui.glass){
+        if(useGlass){
             body.setBackground(SoftGlass.ambientBackground(ui));
             getWindow().setDecorFitsSystemWindows(false);
             getWindow().setStatusBarColor(Color.TRANSPARENT);
             getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        }else if(mc!=null){
+            body.setBackgroundColor(mc.surface);
         }else{
             body.setBackgroundColor(ui.background);
         }
         body.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout());v.setPadding(dp(26)+bars.left,bars.top,dp(26)+bars.right,bars.bottom);return insets;});
-        body.addView(Navigation.back(this, () -> finish()));
-        TextView title=new TextView(this);title.setText(setup?getString(R.string.setup_pattern):getString(R.string.unlock));title.setTextSize(ui.material?28:30);title.setTextColor(ink);title.setTypeface(null,ui.material?Typeface.NORMAL:Typeface.BOLD);body.addView(title);
+        body.addView(embedded?Navigation.backPlain(this, () -> finish(), 26):Navigation.back(this, () -> finish()));
+        TextView title=new TextView(this);title.setText(setup?getString(R.string.setup_pattern):getString(R.string.unlock));title.setTextSize(ui.material?28:30);title.setTextColor(ink);title.setTypeface(null,ui.material||embedded?Typeface.NORMAL:Typeface.BOLD);body.addView(title);
         hint=new TextView(this);hint.setText(setup?getString(R.string.pattern_start):getString(R.string.pattern_draw));hint.setTextSize(18);hint.setTextColor(muted);hint.setMinHeight(dp(85));hint.setPadding(0,dp(20),0,0);body.addView(hint);
-        draw=new PatternView(this);draw.listener=value->submit(value);
-        if(ui.glass)SoftGlass.attachGroupSurface(draw,ui,dp(24));
+        draw=new PatternView(this, useGlass);draw.listener=value->submit(value);
+        if(useGlass)SoftGlass.attachGroupSurface(draw,ui,dp(24));
         body.addView(draw,new LinearLayout.LayoutParams(-1,dp(320)));
         setContentView(body);
-        if(getWindow().getInsetsController()!=null){int flags=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;getWindow().getInsetsController().setSystemBarsAppearance(dark?0:flags,flags);}
+        if(mc!=null)Miuix.applySystemBars(this,mc);
+        else if(getWindow().getInsetsController()!=null){int flags=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;getWindow().getInsetsController().setSystemBarsAppearance(dark?0:flags,flags);}
     }
     private static byte[] hash(String pattern,byte[] salt)throws Exception{
         PBEKeySpec spec=new PBEKeySpec(pattern.toCharArray(),salt,120000,256);
@@ -99,7 +105,7 @@ public final class PatternActivity extends Activity {
         private final boolean glass, dark;
         private final float density;
         PatternListener listener;
-        PatternView(Context c){super(c);density=c.getResources().getDisplayMetrics().density;UiStyle u=UiStyle.of(c);accent=u.accent;glass=u.glass;dark=u.dark;setContentDescription(c.getString(R.string.pattern_area));}
+        PatternView(Context c, boolean useGlass){super(c);density=c.getResources().getDisplayMetrics().density;UiStyle u=UiStyle.of(c);accent=u.accent;glass=useGlass;dark=u.dark;setContentDescription(c.getString(R.string.pattern_area));}
         private float side(){return Math.min(getWidth(),getHeight());}
         private float x(int p){float size=side();return (getWidth()-size)/2f+size*(.2f+(p%3)*.3f);}
         private float y(int p){float size=side();return (getHeight()-size)/2f+size*(.2f+(p/3)*.3f);}

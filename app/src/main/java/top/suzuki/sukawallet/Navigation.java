@@ -10,11 +10,17 @@ import android.widget.LinearLayout;
 final class Navigation {
     static View back(Activity activity,Runnable action){return back(activity,action,26);}
     static View back(Activity activity,Runnable action,float parentPaddingDp){
+        return backInternal(activity,action,parentPaddingDp,UiStyle.of(activity).glass);
+    }
+    static View backPlain(Activity activity,Runnable action,float parentPaddingDp){
+        return backInternal(activity,action,parentPaddingDp,false);
+    }
+    private static View backInternal(Activity activity,Runnable action,float parentPaddingDp,boolean glass){
         SettingsLook look=new SettingsLook(activity);
         UiStyle ui=UiStyle.of(activity);
-        View button=new BackGlyph(activity,look,false,ui.glass);
+        View button=new BackGlyph(activity,look,false,glass);
         button.setContentDescription(activity.getString(R.string.back));button.setClickable(true);button.setFocusable(true);
-        if(ui.glass){
+        if(glass){
             SoftGlass.attachSurface(button,ui,look.px(20),SoftGlass.KIND_NAV_PILL,true);
         }else{
             TypedArray attrs=activity.obtainStyledAttributes(new int[]{android.R.attr.selectableItemBackgroundBorderless});

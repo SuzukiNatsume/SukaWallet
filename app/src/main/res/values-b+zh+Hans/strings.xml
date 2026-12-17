@@ -53,4 +53,8 @@
   <string name="more_options">更多选项</string>
   <string name="biometric_short">指纹验证</string>
   <string name="author">作者</string>
+  <string name="xposed_description">将素卡包接入 HyperOS 系统设置首页（位于 Xiaomi HyperAI 下方）</string>
+  <string name="settings_integration">集成到系统设置</string>
+  <string name="hide_launcher_icon">隐藏桌面图标</string>
+  <string name="integration_hint">返回系统设置首页后即时生效</string>
 </resources>

@@ -24,9 +24,11 @@ public final class AboutActivity extends SecureActivity {
         ui=UiStyle.of(this);
         if(ui.dark)setTheme(android.R.style.Theme_Material_NoActionBar);
         super.onCreate(state);
-        if(ui.glass)renderGlassAbout();
+        boolean embedded=getIntent().getBooleanExtra("embedded",false);
+        if(embedded)renderMiuixAbout();
+        else if(ui.glass)renderGlassAbout();
         else renderMaterialAbout();
-        if(getWindow().getInsetsController()!=null){int flags=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;getWindow().getInsetsController().setSystemBarsAppearance(ui.dark?0:flags,flags);}
+        if(!embedded && getWindow().getInsetsController()!=null){int flags=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;getWindow().getInsetsController().setSystemBarsAppearance(ui.dark?0:flags,flags);}
     }
     private void renderGlassAbout(){
         SettingsLook look=new SettingsLook(this);
@@ -70,6 +72,49 @@ public final class AboutActivity extends SecureActivity {
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
         setContentView(root);
+    }
+    private void renderMiuixAbout(){
+        Miuix.Colors colors=Miuix.colors(this);
+        Miuix.Scaffold scaffold=new Miuix.Scaffold(this,colors,getString(R.string.about),this::finish);
+        LinearLayout body=scaffold.body;
+
+        LinearLayout hero=Miuix.card(this,colors);
+        hero.setGravity(Gravity.CENTER_HORIZONTAL);
+        hero.setPadding(Miuix.dp(this,20),Miuix.dp(this,24),Miuix.dp(this,20),Miuix.dp(this,22));
+        ImageView icon=new ImageView(this);
+        icon.setImageResource(R.mipmap.ic_launcher);
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams iconLp=new LinearLayout.LayoutParams(Miuix.dp(this,76),Miuix.dp(this,76));
+        iconLp.bottomMargin=Miuix.dp(this,12);
+        hero.addView(icon,iconLp);
+        TextView name=new TextView(this);
+        name.setText(R.string.app_name);
+        name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,24);
+        name.setTypeface(Miuix.mediumTypeface());
+        name.setTextColor(colors.onBackground);
+        name.setGravity(Gravity.CENTER);
+        hero.addView(name);
+        String version="";try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
+        TextView versionView=new TextView(this);
+        versionView.setText(version);
+        versionView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,14);
+        versionView.setTypeface(Miuix.regularTypeface());
+        versionView.setTextColor(colors.onSurfaceVariantSummary);
+        versionView.setGravity(Gravity.CENTER);
+        versionView.setPadding(0,Miuix.dp(this,4),0,0);
+        hero.addView(versionView);
+        Miuix.addCard(body,this,hero);
+
+        LinearLayout infoCard=Miuix.card(this,colors);
+        infoCard.addView(Miuix.arrowRow(this,colors,getString(R.string.author)+" · GitHub","SuzukiNatsume",()->{
+            try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/SuzukiNatsume")));}
+            catch(ActivityNotFoundException e){Toast.makeText(this,R.string.component_error,Toast.LENGTH_SHORT).show();}
+        }));
+        infoCard.addView(Miuix.plainRow(this,colors,"MIT License",null,null));
+        Miuix.addCard(body,this,infoCard);
+
+        setContentView(scaffold.root);
+        Miuix.applySystemBars(this,colors);
     }
     private void renderMaterialAbout(){
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(ui.background);

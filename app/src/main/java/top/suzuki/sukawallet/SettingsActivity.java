@@ -44,6 +44,7 @@ public final class SettingsActivity extends SecureActivity {
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(16),0,dp(16),dp(24));scroll.addView(body);
         TextView title=text(getString(R.string.account_settings),32,ink);title.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));title.setPadding(dp(8),dp(12),dp(8),dp(28));body.addView(title);
         inlineGroup(body,null,true,true);
+        if(LspBridge.isModuleActive(this))integrationGroup(body,null,true);
         pixelGroup(body,new int[]{R.string.account,R.string.payment_password},new int[]{1,2},new Runnable[]{()->openAccount(),()->openWeb(PASSWORD_URL)});
         inlineGroup(body,null,true,false);
         pixelGroup(body,new int[]{R.string.deduction,R.string.smart_settings},new int[]{4,5},new Runnable[]{()->openWeb(DEDUCTION_URL),()->launch(new Intent(Intent.ACTION_VIEW,Uri.parse("tsmclient://card?type=0&action=uni_settings")).setComponent(new ComponentName(Routes.PACKAGE,Routes.PACKAGE+".ui.MainActivity")))});
@@ -84,6 +85,7 @@ public final class SettingsActivity extends SecureActivity {
         TextView title=new TextView(this);title.setText(R.string.account_settings);look.title(title);title.setPadding(0,look.px(4),0,look.px(10));
         LinearLayout.LayoutParams titleParams=new LinearLayout.LayoutParams(-1,-2);titleParams.setMarginStart(look.px(14));titleParams.setMarginEnd(look.px(14));titleParams.bottomMargin=look.px(12);body.addView(title,titleParams);
         inlineGroup(body,look,false,true);
+        if(LspBridge.isModuleActive(this))integrationGroup(body,look,false);
         systemGroup(body,look,new int[]{R.string.account,R.string.payment_password},new Runnable[]{()->openAccount(),()->openWeb(PASSWORD_URL)});
         inlineGroup(body,look,false,false);
         systemGroup(body,look,new int[]{R.string.deduction,R.string.smart_settings},new Runnable[]{()->openWeb(DEDUCTION_URL),()->launch(new Intent(Intent.ACTION_VIEW,Uri.parse("tsmclient://card?type=0&action=uni_settings")).setComponent(new ComponentName(Routes.PACKAGE,Routes.PACKAGE+".ui.MainActivity")))});
@@ -114,7 +116,7 @@ public final class SettingsActivity extends SecureActivity {
             SoftGlass.attachRowGlow(item,ui);item.setFocusable(true);item.setContentDescription(getString(labels[i]));final Runnable action=actions[i];item.setOnClickListener(v->action.run());
             TextView label=new TextView(this);label.setText(labels[i]);look.row(label);item.addView(label,new LinearLayout.LayoutParams(0,-2,1));
             android.widget.ImageView arrow=new android.widget.ImageView(this);android.graphics.drawable.Drawable glyph=look.arrow();
-            if(glyph!=null)arrow.setImageDrawable(glyph);else{arrow.setImageResource(R.drawable.ic_back);arrow.setRotation(180);}
+            if(glyph!=null)arrow.setImageDrawable(glyph);else arrow.setImageResource(R.drawable.ic_chevron_right);
             arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);LinearLayout.LayoutParams arrowParams=new LinearLayout.LayoutParams(look.px(10),look.px(16));arrowParams.setMarginStart(look.px(12));item.addView(arrow,arrowParams);
             group.addView(item,new LinearLayout.LayoutParams(-1,-2));
         }
@@ -165,6 +167,57 @@ public final class SettingsActivity extends SecureActivity {
             change.setOnClickListener(v->setupPattern());group.addView(change,new LinearLayout.LayoutParams(-1,-2));
         }
         LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=pixel?dp(16):look.px(12);body.addView(group,params);
+    }
+    private void integrationGroup(LinearLayout body,SettingsLook look,boolean pixel){
+        LinearLayout group=new LinearLayout(this);group.setOrientation(LinearLayout.VERTICAL);
+        if(pixel){
+            GradientDrawable bg=new GradientDrawable();bg.setColor(ui.surface);bg.setCornerRadius(dp(24));group.setBackground(bg);group.setClipToOutline(true);
+        }else{
+            SoftGlass.attachGroupSurface(group,ui,look.px(20));
+        }
+        final boolean[] syncing={false};
+        Miuix.SwitchView integrateSwitch=styledSwitch();
+        Miuix.SwitchView hideSwitch=styledSwitch();
+        integrateSwitch.setChecked(LspBridge.isSettingsIntegrationEnabled(this));
+        hideSwitch.setChecked(LspBridge.isLauncherIconHidden(this));
+        integrateSwitch.setOnCheckedChangeListener((b,checked)->{
+            if(syncing[0])return;
+            syncing[0]=true;
+            LspBridge.setSettingsIntegrationEnabled(this,checked);
+            if(!checked && hideSwitch.isChecked())hideSwitch.setChecked(false);
+            syncing[0]=false;
+        });
+        hideSwitch.setOnCheckedChangeListener((b,checked)->{
+            if(syncing[0])return;
+            syncing[0]=true;
+            LspBridge.setLauncherIconHidden(this,checked);
+            if(checked && !integrateSwitch.isChecked())integrateSwitch.setChecked(true);
+            syncing[0]=false;
+        });
+        group.addView(switchRow(R.string.settings_integration,integrateSwitch,look,pixel),new LinearLayout.LayoutParams(-1,-2));
+        if(!pixel)addGlassDivider(group,look.px(16));
+        group.addView(switchRow(R.string.hide_launcher_icon,hideSwitch,look,pixel),new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=pixel?dp(16):look.px(12);body.addView(group,params);
+    }
+    private LinearLayout switchRow(int labelRes,Miuix.SwitchView toggle,SettingsLook look,boolean pixel){
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(pixel?dp(68):look.px(56));
+        int horizontal=pixel?dp(16):look.px(16),vertical=pixel?dp(16):look.px(14);
+        row.setPadding(horizontal,vertical,horizontal,vertical);
+        if(pixel)row.setBackground(new RippleDrawable(ColorStateList.valueOf(ui.dark?0x24FFFFFF:0x14000000),null,null));
+        else SoftGlass.attachRowGlow(row,ui);
+        row.setFocusable(true);
+        TextView name=new TextView(this);name.setText(labelRes);
+        if(pixel){name.setTextSize(19);name.setTextColor(ui.ink);}else look.row(name);
+        row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout.LayoutParams swParams=new LinearLayout.LayoutParams(-2,-2);swParams.setMarginStart(dp(12));
+        row.addView(toggle,swParams);
+        row.setOnClickListener(v->toggle.toggleFromUser());
+        return row;
+    }
+    private Miuix.SwitchView styledSwitch(){
+        Miuix.Colors c=Miuix.colors(this);
+        return new Miuix.SwitchView(this,ui.material?ui.accent:c.primary,c.secondary,c.onPrimary,c.onSecondary);
     }
     private void setProtection(int index){
         String next=index==0?"off":index==1?"biometric":"pattern";if(Auth.mode(this).equals(next))return;
